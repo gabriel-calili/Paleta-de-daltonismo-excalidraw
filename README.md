@@ -58,7 +58,7 @@ Detalhes da demonstração ao vivo (incluindo emulação de deuteranopia no DevT
 | [`06-implementacao/`](06-implementacao/README.md) | Implementação, testes, demo, PR e revisão | 7 |
 | [`07-etica/`](07-etica/07-etica.md) | Questões éticas e responsabilidade | 8 |
 | [`08-ia/`](08-ia/ia.md) | Uso de IA (`ia.md`) | 9 |
-| [`Slide/`](Slide/Apresentacao_UFOP_Excalidraw_CSI412.pdf) | Apresentação em slides (PDF padrão UFOP) | 11 |
+| [`Slide/`](Slide/ApresentaçãoEngenhariaDeSoftware.pdf) | Apresentação em slides (PDF padrão UFOP) | 11 |
 
 ## Convenção de evidências
 
