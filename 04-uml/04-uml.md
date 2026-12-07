@@ -274,7 +274,7 @@ sequenceDiagram
 | 3 | `actionToggleAccessiblePalette` e atalho `Alt + C` (5.2, 5.5) | `packages/excalidraw/actions/actionToggleAccessiblePalette.tsx:10-35`; registro em `packages/excalidraw/actions/shortcuts.ts:14`, `:63` |
 | 4 | `ShapeCache` e `_generateElementShape` (5.2, 5.4, 5.5) | `packages/element/src/shape.ts:88-184` (`ShapeCache`), `:846-878` (`_generateElementShape`) |
 | 5 | `ExcalidrawElementWithCanvas` e invalidação por `accessiblePalette` (5.2, 5.4, 5.5) | `packages/element/src/renderElement.ts:210-221`, `:753-758` |
-| 6 | Daltonização de imagens em `drawElementOnCanvas` (5.4, 5.5) | `packages/element/src/renderElement.ts:583-664` (`shouldDaltonizeImage`, `try/catch` CORS) |
-| 7 | `ColorFilters` (`colors.ts`) (5.2, 5.4, 5.5) | `packages/common/src/colors.ts:310` (`ACCESSIBLE_COLOR_PALETTE`), `:393` (`ACCESSIBLE_COLOR_MAP`), `:405` (`applyAccessiblePaletteFilter`), `:447` (`daltonizeDeuteranopiaRgb`), `:466` (`daltonizeDeuteranopiaImageData`) |
+| 6 | Daltonização de imagens em `drawElementOnCanvas` (5.4, 5.5) | `packages/element/src/renderElement.ts:583-672` (`shouldDaltonizeImage`, `try/catch` CORS) |
+| 7 | `ColorFilters` (`colors.ts`) (5.2, 5.4, 5.5) | `packages/common/src/colors.ts:310` (`ACCESSIBLE_COLOR_PALETTE`), `:393` (`ACCESSIBLE_COLOR_MAP`), `:405` (`applyAccessiblePaletteFilter`), `:447` (`daltonizeDeuteranopiaRgb`), `:468` (`daltonizeDeuteranopiaImageData`) |
 | 8 | `ColorPicker` sincronizado ao filtro (5.2, 5.5) | `packages/excalidraw/components/ColorPicker/ColorPicker.tsx:293-297`, `TopPicks.tsx`, `PickerColorList.tsx`, `ShadeList.tsx`, `CustomColorList.tsx` |
 | 9 | Pacotes `@excalidraw/*` e `excalidraw-app` (5.3) | `package.json:5-9` (`workspaces`) e diretórios `packages/common/`, `packages/element/`, `packages/excalidraw/`, `packages/math/`, `packages/utils/`, `excalidraw-app/` |

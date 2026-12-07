@@ -19,7 +19,7 @@
 - `packages/common/src/colors.ts` — `getContrastRatio`, `meetsContrast`, `ACCESSIBLE_COLOR_PALETTE`, `ACCESSIBLE_ELEMENT_STROKE_PICKS`, `ACCESSIBLE_COLOR_MAP`, `applyAccessiblePaletteFilter`, `applyColorFilters`, `daltonizeDeuteranopiaRgb`, `daltonizeDeuteranopiaImageData`.
 - `packages/element/src/shape.ts` e `renderElement.ts` — integração do filtro no cache (`ShapeCache`, `ExcalidrawElementWithCanvas`), em formas, textos, notas adesivas (`stickynote`) e imagens (com fallback `try/catch` para CORS).
 - `packages/excalidraw/` — `actionToggleAccessiblePalette` com atalho **`Alt + C`** (substituindo `Shift+Alt+P`, que conflitava com o navegador Brave), estado `accessiblePaletteEnabled` em `AppState` (`browser: true, export: false, server: false`), menu Preferências (`DefaultItems.tsx`), Command Palette, traduções (`en.json` e `pt-BR.json`) e sincronização do `ColorPicker`.
-- Testes automatizados em `colors.test.ts` (103 testes), `shape.test.ts` (9 testes) e `colorTargets.test.ts` (8 testes).
+- Testes automatizados em `colors.test.ts` (103 testes), `shape.test.ts` (9 testes), `colorTargets.test.ts` (8 testes) e `shortcuts.test.tsx` (1 teste) — **121 verificações**.
 
 **Valor entregue:** em um atalho (`Alt + C`) ou clique no menu, todo o canvas (formas, notas, textos, seletor e imagens) se adapta para leitura sob deuteranopia preservando 100% da compatibilidade com exportações e sessões colaborativas.
 
@@ -44,4 +44,4 @@
 | **APIs internas** | **Retrocompatível** | Campo opcional `accessiblePalette?: boolean` em `StaticCanvasRenderConfig`; novas funções exportadas em `@excalidraw/common`. |
 | **Interfaces / traduções** | **Pequeno** | Nova chave `labels.accessiblePalette` em `locales/en.json` e `pt-BR.json` + exibição do atalho `Alt+C` no menu. |
 | **Testes** | **Positivo** | Novos testes em `colors.test.ts`, `shape.test.ts` e `colorTargets.test.ts`; snapshots de `AppState` atualizados com a nova chave (`contextmenu`, `history`, `regressionTests`). |
-| **Documentação** | **Pasta `trabalho-excalidraw/`** | Documentação completa separada em `01-discovery/` até `08-ia/`, sem poluir o `README.md` raiz do Excalidraw. |
+| **Documentação** | **Repositório dedicado + `trabalho-excalidraw/`** | Documentação completa separada em `01-discovery/` até `08-ia/` + `Slide/`, mantendo o `README.md` raiz do Excalidraw intacto. |

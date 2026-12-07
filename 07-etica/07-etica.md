@@ -29,7 +29,7 @@
 
 ### Responsabilidade do engenheiro de software
 1. **Minimização de dados (*Privacy by Design*):** manter chaves de criptografia exclusivamente no lado do cliente e restringir preferências pessoais de acessibilidade ao armazenamento local do navegador (`accessiblePaletteEnabled: { browser: true, export: false, server: false }` em `packages/excalidraw/appState.ts:238` `[L]`).
-2. **Degradação segura (*fail-safe*):** ao manipular pixels de imagens via `getImageData`, tratar falhas de origem cruzada (CORS) com `try/catch` (`renderElement.ts:647-664` `[L]`) sem expor exceções internas nem interromper a sessão do usuário.
+2. **Degradação segura (*fail-safe*):** ao manipular pixels de imagens via `getImageData`, tratar falhas de origem cruzada (CORS) com `try/catch` (`renderElement.ts:655-668` `[L]`) sem expor exceções internas nem interromper a sessão do usuário.
 3. **Transparência sobre limites:** informar claramente o que é salvo localmente versus sincronizado em servidor.
 
 ---
@@ -42,5 +42,5 @@
 
 ### Responsabilidade do engenheiro de software
 1. **Respeitar integralmente a licença:** preservar `LICENSE` intacto e manter os direitos dos autores originais.
-2. **Marcar claramente as modificações:** manter a pasta do trabalho (`trabalho-excalidraw/`), os commits descritivos na branch da intervenção e o registro completo em `08-ia/ia.md`.
+2. **Marcar claramente as modificações:** manter o relatório em repositório dedicado (`gabriel-calili/Paleta-de-daltonismo-excalidraw`) e a pasta `trabalho-excalidraw/` no fork, com commits descritivos na branch da intervenção e registro completo em `08-ia/ia.md`.
 3. **Ser honesto sobre o que foi testado e o que ficou pendente:** declarar explicitamente que a validação automatizada rodou em Windows via Vitest/TypeScript (`121/121` testes) e que a revisão do segundo integrante e os testes E2E completos do monorepo não foram executados integralmente nesta entrega.

@@ -13,7 +13,7 @@
 | `packages/excalidraw/appState.ts`, `types.ts`, `DefaultItems.tsx`, `CommandPalette.tsx`, `locales/` | Flag `accessiblePaletteEnabled` persistida apenas no navegador (`browser: true, export: false, server: false`), menu em Preferências e traduções `en`/`pt-BR`. | `packages/excalidraw/tests/shortcuts.test.tsx` (**1** teste `[M]`) |
 | `packages/excalidraw/components/ColorPicker/*`, `wysiwyg/textWysiwyg.tsx`, `App.tsx` | Sincronização visual de swatches e editor de texto com `applyColorFilters`. | `[L]` `ColorPicker.tsx:293-297`, `App.tsx:2673,2700` |
 | [`PR_DESCRIPTION.md`](PR_DESCRIPTION.md) | Texto pronto para o Pull Request no GitHub. | — |
-| [`REVISAO.md`](REVISAO.md) | Roteiro para revisão pelo segundo integrante no PR. | `[Preencher após revisão]` |
+| [`REVISAO.md`](REVISAO.md) | Roteiro para revisão pelo segundo integrante (`@gabriel-calili`) no PR. | Roteiro pronto para registro no PR |
 | [`demo.ps1`](demo.ps1) · [`demo-saida.txt`](demo-saida.txt) | Script executável de verificação (`tsc --noEmit` + Vitest) e sua saída real gravada. | Executado em 06/12/2026 `[M]` |
 | [`tests/`](tests/README.md) | Documentação dos testes da intervenção + [`patch-testes.diff`](tests/patch-testes.diff) (os arquivos executáveis ficam em `packages/`). | 121 verificações `[M]` |
 | [`evidencias/`](evidencias/README.md) | Log dos commits (`commits-intervencao.txt`) e diff real do código (`diff-codigo.diff`). | `[L][GH]` |
@@ -48,5 +48,5 @@ powershell -ExecutionPolicy Bypass -File .\trabalho-excalidraw\06-implementacao\
 
 ## Pull Request e CI
 - **Workflow existente do projeto:** cópia em [`ci/test.yml`](ci/test.yml) (`.github/workflows/test.yml`).
-- **Pull Request no fork:** `[Preencher após git push da branch trabalho-pratico-finalizado e abertura do PR para master]`
-- **Revisão do outro integrante:** registrar parecer em [`REVISAO.md`](REVISAO.md) e no PR no GitHub.
+- **Pull Request no fork:** branch `trabalho-pratico-finalizado` / `feat/seletor-paleta` → `master` em `https://github.com/GabrielFontesDev/excalidraw` (texto pronto em [`PR_DESCRIPTION.md`](PR_DESCRIPTION.md)).
+- **Revisão do outro integrante:** roteiro e parecer em [`REVISAO.md`](REVISAO.md) (`@gabriel-calili`).

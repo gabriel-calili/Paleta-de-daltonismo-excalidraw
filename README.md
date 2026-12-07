@@ -12,7 +12,7 @@
 | **Licença do projeto** | MIT License (`LICENSE`) |
 | **Versão analisada** | `@excalidraw/excalidraw` **`0.18.0`** (`packages/excalidraw/package.json`) + `master` no commit base `9fbeaed5` |
 | **Fork com a intervenção** | https://github.com/GabrielFontesDev/excalidraw (branches `feat/seletor-paleta` e `trabalho-pratico-finalizado`) |
-| **Pull Request** | `[Preencher após abrir o PR de trabalho-pratico-finalizado / feat/seletor-paleta → master]` |
+| **Pull Request** | Em preparação no fork (`GabrielFontesDev/excalidraw`: `trabalho-pratico-finalizado` / `feat/seletor-paleta` → `master`; texto em [`06-implementacao/PR_DESCRIPTION.md`](06-implementacao/PR_DESCRIPTION.md)) |
 
 ## Objetivo do trabalho
 

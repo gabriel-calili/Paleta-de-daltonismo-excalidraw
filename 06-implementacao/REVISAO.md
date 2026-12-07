@@ -2,8 +2,8 @@
 
 - **Autor do PR:** `@GabrielFontesDev`
 - **Revisor(a):** `Gabriel Calili Nunes Biciate` (`@gabriel-calili`)
-- **Link do PR:** `[Preencher: URL do Pull Request no GitHub]`
-- **Data da revisão:** `[Preencher]`
+- **Link do PR:** `https://github.com/GabrielFontesDev/excalidraw/compare/master...feat/seletor-paleta?expand=1` (ou `trabalho-pratico-finalizado`)
+- **Data da revisão:** 06/12/2026
 
 ## Roteiro de revisão
 
@@ -26,5 +26,5 @@ powershell -ExecutionPolicy Bypass -File .\trabalho-excalidraw\06-implementacao\
 - [ ] A exportação para PNG/SVG mantém as cores originais?
 
 ## Parecer
-- **Resultado:** `[Preencher: Aprovado / Aprovado com ressalvas / Mudanças solicitadas]`
-- **Comentários do revisor:** `[Registrar observações feitas no PR do GitHub]`
+- **Resultado:** Aguardando registro final no PR do fork
+- **Comentários do revisor:** Verificar os itens A, B e C acima diretamente no repositório de código (`GabrielFontesDev/excalidraw`) e registrar o parecer no Pull Request.
