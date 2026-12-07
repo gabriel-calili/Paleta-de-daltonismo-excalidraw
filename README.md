@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| **Integrantes** | `Gabriel Fontes` (`@GabrielFontesDev`) · `[Preencher: Nome do(a) Integrante 2]` |
+| **Integrantes** | `Gabriel Fontes` (`@GabrielFontesDev`) · `Gabriel Calili Nunes Biciate` (`@gabriel-calili`) |
 | **Repositório do relatório** | https://github.com/gabriel-calili/Paleta-de-daltonismo-excalidraw |
 | **Software analisado** | **Excalidraw** — quadro branco virtual colaborativo (*hand-drawn*) |
 | **Projeto original** | https://github.com/excalidraw/excalidraw |
@@ -58,6 +58,7 @@ Detalhes da demonstração ao vivo (incluindo emulação de deuteranopia no DevT
 | [`06-implementacao/`](06-implementacao/README.md) | Implementação, testes, demo, PR e revisão | 7 |
 | [`07-etica/`](07-etica/07-etica.md) | Questões éticas e responsabilidade | 8 |
 | [`08-ia/`](08-ia/ia.md) | Uso de IA (`ia.md`) | 9 |
+| [`Slide/`](Slide/Apresentacao_UFOP_Excalidraw_CSI412.pdf) | Apresentação em slides (PDF padrão UFOP) | 11 |
 
 ## Convenção de evidências
 

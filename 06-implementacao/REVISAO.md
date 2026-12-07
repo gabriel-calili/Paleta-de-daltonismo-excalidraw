@@ -1,7 +1,7 @@
 # Revisão do Pull Request (feita pelo outro integrante)
 
 - **Autor do PR:** `@GabrielFontesDev`
-- **Revisor(a):** `[Preencher: conta GitHub do(a) Integrante 2]`
+- **Revisor(a):** `Gabriel Calili Nunes Biciate` (`@gabriel-calili`)
 - **Link do PR:** `[Preencher: URL do Pull Request no GitHub]`
 - **Data da revisão:** `[Preencher]`
 
