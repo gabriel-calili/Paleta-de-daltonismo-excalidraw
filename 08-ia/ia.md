@@ -24,7 +24,6 @@
 | Dupla | *"Ele está funcionando com imagens também?"* → *"sim para trabalhar verde com vermelho a gente consegue fazer isso na tela inteira do excalidraw, para conseguir por exemplo fazer com que pessoas com deuteranopia consigam ver essa imagem"* (com placa de Ishihara anexada). |
 | Dupla | *"só preciso que isso funcione da mesma forma em todas as shapes possíveis"* |
 | Dupla | *"Coloque um atalho pra mim"* → *"Shift alt p já faz coisas no brave, precisamos de um comando diferente"*. |
-| Dupla | *"analise esse documento [PDF CSI412] ... organize as pastas ... instale o mermaid ... organize exatamente no padrão do repositório trabalho-raylib em uma nova branch"*. |
 
 ## 4. Resultados utilizados (e como foram verificados)
 
