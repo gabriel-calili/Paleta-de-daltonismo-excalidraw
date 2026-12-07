@@ -1,0 +1,678 @@
+﻿diff --git a/packages/common/src/colors.ts b/packages/common/src/colors.ts
+index b0d6c7d0..c97480ba 100644
+--- a/packages/common/src/colors.ts
++++ b/packages/common/src/colors.ts
+@@ -293,6 +293,193 @@ export const DEFAULT_CANVAS_BACKGROUND_PICKS = [
+   "#fdf8f6",
+ ] as ColorTuple;
+ 
++// accessible palette (opt-in, does not change COLOR_PALETTE)
++// -----------------------------------------------------------------------------
++
++/**
++ * Colorblind-safe palette based on Okabe & Ito, "Color Universal Design"
++ * (2008), https://jfly.uni-koeln.de/color/
++ *
++ * Its hues stay distinguishable under protanopia, deuteranopia and tritanopia.
++ * Colors that fell below 3:1 on the default white canvas (WCAG 2.x SC 1.4.11)
++ * were darkened, keeping their hue:
++ * - orange   #e69f00 -> #bd8300
++ * - skyBlue  #56b4e9 -> #1d96db
++ * - yellow   #f0e442 -> #9c920c
++ */
++export const ACCESSIBLE_COLOR_PALETTE = {
++  black: "#000000",
++  orange: "#bd8300",
++  skyBlue: "#1d96db",
++  bluishGreen: "#009e73",
++  yellow: "#9c920c",
++  blue: "#0072b2",
++  vermillion: "#d55e00",
++  reddishPurple: "#cc79a7",
++} as const;
++
++// ORDER matters for positioning in quick picker. Mirrors
++// DEFAULT_ELEMENT_STROKE_PICKS (black, red, green, blue, yellow).
++export const ACCESSIBLE_ELEMENT_STROKE_PICKS = [
++  ACCESSIBLE_COLOR_PALETTE.black,
++  ACCESSIBLE_COLOR_PALETTE.vermillion,
++  ACCESSIBLE_COLOR_PALETTE.bluishGreen,
++  ACCESSIBLE_COLOR_PALETTE.blue,
++  ACCESSIBLE_COLOR_PALETTE.orange,
++] as ColorTuple;
++
++const ACCESSIBLE_SHADE_WEIGHTS = [8, 28, 52, 78, 100] as const;
++
++const buildAccessibleShades = (
++  baseColor: string,
++  strokeOverride?: string,
++): ColorTuple =>
++  ACCESSIBLE_SHADE_WEIGHTS.map((weight, index) => {
++    if (index === 4) {
++      return (strokeOverride ?? baseColor).toLowerCase();
++    }
++    return tinycolor.mix("#ffffff", baseColor, weight).toHexString().toLowerCase();
++  }) as unknown as ColorTuple;
++
++const ACCESSIBLE_PALETTE_FAMILY_MAP: Partial<
++  Record<keyof typeof COLOR_PALETTE, ColorTuple>
++> = {
++  red: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.vermillion),
++  green: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.bluishGreen),
++  blue: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.blue),
++  yellow: buildAccessibleShades("#f0e442", ACCESSIBLE_COLOR_PALETTE.orange),
++  orange: buildAccessibleShades("#e69f00", ACCESSIBLE_COLOR_PALETTE.orange),
++  cyan: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.skyBlue),
++  teal: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.bluishGreen),
++  pink: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.reddishPurple),
++  grape: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.reddishPurple),
++  violet: buildAccessibleShades(ACCESSIBLE_COLOR_PALETTE.skyBlue),
++};
++
++const buildAccessibleColorMap = (): Readonly<Record<string, string>> => {
++  const map: Record<string, string> = {
++    [COLOR_PALETTE.black.toLowerCase()]: ACCESSIBLE_COLOR_PALETTE.black,
++    [DEFAULT_STICKY_NOTE_BG.toLowerCase()]: tinycolor
++      .mix("#ffffff", "#f0e442", 65)
++      .toHexString()
++      .toLowerCase(),
++  };
++
++  for (const [family, accessibleShades] of Object.entries(
++    ACCESSIBLE_PALETTE_FAMILY_MAP,
++  )) {
++    const paletteShades = COLOR_PALETTE[family as keyof typeof COLOR_PALETTE];
++    if (Array.isArray(paletteShades) && accessibleShades) {
++      paletteShades.forEach((color, index) => {
++        map[color.toLowerCase()] = accessibleShades[index];
++      });
++    }
++  }
++
++  // Ensure default stroke picks always map to their exact accessible slots
++  DEFAULT_ELEMENT_STROKE_PICKS.forEach((color, index) => {
++    map[color.toLowerCase()] = ACCESSIBLE_ELEMENT_STROKE_PICKS[index];
++  });
++
++  return map;
++};
++
++/**
++ * Palette color -> Okabe-Ito colorblind-safe equivalent (covers black,
++ * sticky note default, and all 5 shades of chromatic COLOR_PALETTE families,
++ * including background fills and stroke picks).
++ * Keys and values are lowercase #rrggbb.
++ */
++export const ACCESSIBLE_COLOR_MAP: Readonly<Record<string, string>> =
++  buildAccessibleColorMap();
++
++/**
++ * Display-only filter, like `applyDarkModeFilter`: elements keep their stored
++ * color and only the rendered color changes, so turning it off restores the
++ * original colors and other collaborators are not affected.
++ *
++ * Exact #rrggbb / #rrggbbaa matches of `ACCESSIBLE_COLOR_MAP` use the curated
++ * Okabe-Ito mapping (keeping alpha); any other valid color is daltonized via
++ * `daltonizeDeuteranopiaRgb` so custom colors on shapes work too.
++ */
++export const applyAccessiblePaletteFilter = (
++  color: string,
++  enable = true,
++): string => {
++  if (!enable || color === "transparent") {
++    return color;
++  }
++  const lower = color.toLowerCase();
++  if (lower.length === 7 || lower.length === 9) {
++    const mapped = ACCESSIBLE_COLOR_MAP[lower.slice(0, 7)];
++    if (mapped) {
++      return `${mapped}${lower.slice(7)}`;
++    }
++  }
++
++  const tc = tinycolor(color);
++  if (!tc.isValid()) {
++    return color;
++  }
++  const { r, g, b, a } = tc.toRgb();
++  if (a === 0) {
++    return color;
++  }
++  const [dr, dg, db] = daltonizeDeuteranopiaRgb(r, g, b);
++  return rgbToHex(dr, dg, db, a);
++};
++
++/** the accessible palette (if enabled) followed by the dark mode filter */
++export const applyColorFilters = (
++  color: string,
++  opts: { isDarkMode: boolean; accessiblePalette?: boolean },
++): string =>
++  applyDarkModeFilter(
++    applyAccessiblePaletteFilter(color, !!opts.accessiblePalette),
++    opts.isDarkMode,
++  );
++
++/**
++ * Daltonizes an RGB triplet for deuteranopia by computing the red-green signal
++ * lost under Viénot's deuteranopia simulation and shifting it onto the
++ * blue-yellow / red channels. Achromatic colors (r === g === b) are unchanged.
++ */
++export const daltonizeDeuteranopiaRgb = (
++  r: number,
++  g: number,
++  b: number,
++): [number, number, number] => {
++  const rSim = 0.625 * r + 0.375 * g;
++  const gSim = 0.7 * r + 0.3 * g;
++  const errR = r - rSim;
++  const errG = g - gSim;
++
++  return [
++    Math.round(clamp(r + 0.5 * errR, 0, 255)),
++    Math.round(clamp(g + 0.3 * errG, 0, 255)),
++    Math.round(clamp(b + 1.2 * errG - 0.5 * errR, 0, 255)),
++  ];
++};
++
++/**
++ * Applies `daltonizeDeuteranopiaRgb` in-place to an RGBA `ImageData.data`
++ * buffer, preserving alpha.
++ */
++export const daltonizeDeuteranopiaImageData = (
++  data: Uint8ClampedArray,
++): void => {
++  for (let i = 0; i < data.length; i += 4) {
++    const [r, g, b] = daltonizeDeuteranopiaRgb(
++      data[i],
++      data[i + 1],
++      data[i + 2],
++    );
++    data[i] = r;
++    data[i + 1] = g;
++    data[i + 2] = b;
++  }
++};
++
+ // palette defaults
+ // -----------------------------------------------------------------------------
+ 
+@@ -433,6 +620,54 @@ export const isColorDark = (color: string, threshold = 160): boolean => {
+   return calculateContrast(r, g, b) < threshold;
+ };
+ 
++/** WCAG 2.x SC 1.4.11 (non-text contrast): strokes, shapes, icons */
++export const WCAG_MIN_CONTRAST_GRAPHICS = 3;
++/** WCAG 2.x SC 1.4.3 (contrast minimum, level AA): normal-size text */
++export const WCAG_MIN_CONTRAST_TEXT = 4.5;
++
++const assertOpaqueColor = (color: string) => {
++  const tc = tinycolor(color);
++  if (!tc.isValid()) {
++    throw new Error(`Invalid color: "${color}"`);
++  }
++  if (tc.getAlpha() !== 1) {
++    throw new Error(
++      `Contrast is only defined for opaque colors, got "${color}"`,
++    );
++  }
++  return tc;
++};
++
++/**
++ * WCAG 2.x contrast ratio between two opaque colors, from 1 (same luminance)
++ * to 21 (black on white). Unrounded: WCAG says not to round up when comparing
++ * against a threshold.
++ *
++ * Unlike `isColorDark` (YIQ), this uses WCAG relative luminance.
++ *
++ * @throws if either color is invalid or not fully opaque
++ */
++export const getContrastRatio = (color1: string, color2: string): number => {
++  return tinycolor.readability(
++    assertOpaqueColor(color1),
++    assertOpaqueColor(color2),
++  );
++};
++
++/**
++ * Whether two opaque colors reach `minRatio`. Defaults to the 3:1 WCAG
++ * threshold for graphics, which is what canvas strokes are.
++ *
++ * @throws if either color is invalid or not fully opaque
++ */
++export const meetsContrast = (
++  color1: string,
++  color2: string,
++  minRatio: number = WCAG_MIN_CONTRAST_GRAPHICS,
++): boolean => {
++  return getContrastRatio(color1, color2) >= minRatio;
++};
++
+ // -----------------------------------------------------------------------------
+ // normalization
+ // -----------------------------------------------------------------------------
+diff --git a/packages/element/src/renderElement.ts b/packages/element/src/renderElement.ts
+index 97cf4bbf..385ebc82 100644
+--- a/packages/element/src/renderElement.ts
++++ b/packages/element/src/renderElement.ts
+@@ -24,6 +24,8 @@ import {
+   getVerticalOffset,
+   invariant,
+   applyDarkModeFilter,
++  applyColorFilters,
++  daltonizeDeuteranopiaImageData,
+   isSafari,
+   STICKY_NOTE_EDGE_SHADOW_OPACITY,
+   STICKY_NOTE_EDGE_SHADOW_WIDTH,
+@@ -209,6 +211,7 @@ export interface ExcalidrawElementWithCanvas {
+   element: ExcalidrawElement | ExcalidrawTextElement;
+   canvas: HTMLCanvasElement;
+   theme: AppState["theme"];
++  accessiblePalette: boolean;
+   scale: number;
+   /** backing-store scale the bitmap was rasterized at, see StaticCanvasRenderConfig["scale"] */
+   deviceScale: number;
+@@ -332,6 +335,7 @@ const generateElementCanvas = (
+     element,
+     canvas,
+     theme: appState.theme,
++    accessiblePalette: !!renderConfig.accessiblePalette,
+     scale,
+     deviceScale: renderConfig.scale,
+     environment,
+@@ -473,10 +477,10 @@ const drawElementOnCanvas = (
+         );
+ 
+         const commands = getStickyNotePathCommands(element);
+-        context.fillStyle = applyDarkModeFilter(
+-          element.backgroundColor,
+-          renderConfig.theme === THEME.DARK,
+-        );
++        context.fillStyle = applyColorFilters(element.backgroundColor, {
++          isDarkMode: renderConfig.theme === THEME.DARK,
++          accessiblePalette: renderConfig.accessiblePalette,
++        });
+         fillStickyNoteShape(context, commands);
+         strokeStickyNoteEdge(context, commands);
+ 
+@@ -488,10 +492,10 @@ const drawElementOnCanvas = (
+           context.font = `${STICKY_NOTE_FOOTER.fontSize}px ${STICKY_NOTE_FOOTER.fontFamily}`;
+           context.textAlign = "right";
+           context.textBaseline = "alphabetic";
+-          context.fillStyle = applyDarkModeFilter(
+-            element.strokeColor,
+-            renderConfig.theme === THEME.DARK,
+-          );
++          context.fillStyle = applyColorFilters(element.strokeColor, {
++            isDarkMode: renderConfig.theme === THEME.DARK,
++            accessiblePalette: renderConfig.accessiblePalette,
++          });
+           context.globalAlpha *= STICKY_NOTE_FOOTER.opacity;
+           context.fillText(footer.text, footer.x, footer.y);
+         }
+@@ -529,10 +533,10 @@ const drawElementOnCanvas = (
+ 
+         for (const shape of shapes) {
+           if (typeof shape === "string") {
+-            context.fillStyle = applyDarkModeFilter(
+-              element.strokeColor,
+-              renderConfig.theme === THEME.DARK,
+-            );
++            context.fillStyle = applyColorFilters(element.strokeColor, {
++              isDarkMode: renderConfig.theme === THEME.DARK,
++              accessiblePalette: renderConfig.accessiblePalette,
++            });
+             context.fill(createPath(shape));
+           } else {
+             rc.draw(shape);
+@@ -576,14 +580,25 @@ const drawElementOnCanvas = (
+           const shouldInvertImage =
+             renderConfig.theme === THEME.DARK &&
+             cacheEntry?.mimeType === MIME_TYPES.svg;
++          const shouldDaltonizeImage =
++            !!renderConfig.accessiblePalette && !renderConfig.isExporting;
++          const shouldProcessPixels =
++            shouldDaltonizeImage || (shouldInvertImage && isSafari);
+ 
+-          if (shouldInvertImage && isSafari) {
++          let drewProcessed = false;
++          if (shouldProcessPixels) {
+             const devicePixelRatio = renderConfig.scale || 1;
+             const tempCanvas = getRenderEnvironment(
+               renderConfig.renderEnvironment,
+             ).createCanvas();
+-            tempCanvas.width = element.width * devicePixelRatio;
+-            tempCanvas.height = element.height * devicePixelRatio;
++            tempCanvas.width = Math.max(
++              1,
++              Math.round(element.width * devicePixelRatio),
++            );
++            tempCanvas.height = Math.max(
++              1,
++              Math.round(element.height * devicePixelRatio),
++            );
+             const tempContext = tempCanvas.getContext("2d");
+ 
+             if (tempContext) {
+@@ -600,35 +615,51 @@ const drawElementOnCanvas = (
+                 element.height,
+               );
+ 
+-              const imageData = tempContext.getImageData(
+-                0,
+-                0,
+-                tempCanvas.width,
+-                tempCanvas.height,
+-              );
+-
+-              const data = imageData.data;
+-
+-              for (let i = 0; i < data.length; i += 4) {
+-                data[i] = 255 - data[i];
+-                data[i + 1] = 255 - data[i + 1];
+-                data[i + 2] = 255 - data[i + 2];
++              try {
++                const imageData = tempContext.getImageData(
++                  0,
++                  0,
++                  tempCanvas.width,
++                  tempCanvas.height,
++                );
++                const data = imageData.data;
++
++                if (shouldDaltonizeImage) {
++                  daltonizeDeuteranopiaImageData(data);
++                }
++
++                if (shouldInvertImage && isSafari) {
++                  for (let i = 0; i < data.length; i += 4) {
++                    data[i] = 255 - data[i];
++                    data[i + 1] = 255 - data[i + 1];
++                    data[i + 2] = 255 - data[i + 2];
++                  }
++                }
++
++                tempContext.putImageData(imageData, 0, 0);
++                if (shouldInvertImage && !isSafari) {
++                  context.filter = DARK_THEME_FILTER;
++                }
++                context.drawImage(
++                  tempCanvas,
++                  0,
++                  0,
++                  tempCanvas.width,
++                  tempCanvas.height,
++                  0,
++                  0,
++                  element.width,
++                  element.height,
++                );
++                drewProcessed = true;
++              } catch {
++                // Canvas may be tainted by a cross-origin image; fall back to
++                // drawing the original image directly below.
+               }
+-
+-              tempContext.putImageData(imageData, 0, 0);
+-              context.drawImage(
+-                tempCanvas,
+-                0,
+-                0,
+-                tempCanvas.width,
+-                tempCanvas.height,
+-                0,
+-                0,
+-                element.width,
+-                element.height,
+-              );
+             }
+-          } else {
++          }
++
++          if (!drewProcessed) {
+             if (shouldInvertImage) {
+               context.filter = DARK_THEME_FILTER;
+             }
+@@ -676,10 +707,10 @@ const drawElementOnCanvas = (
+         }
+         withSavedContext(context, () => {
+           context.font = getFontString(element);
+-          context.fillStyle = applyDarkModeFilter(
+-            element.strokeColor,
+-            renderConfig.theme === THEME.DARK,
+-          );
++          context.fillStyle = applyColorFilters(element.strokeColor, {
++            isDarkMode: renderConfig.theme === THEME.DARK,
++            accessiblePalette: renderConfig.accessiblePalette,
++          });
+           context.textAlign = element.textAlign as CanvasTextAlign;
+ 
+           // Canvas does not support multiline text by default
+@@ -750,6 +781,8 @@ const generateElementWithCanvas = (
+     !prevElementWithCanvas ||
+     shouldRegenerateBecauseZoom ||
+     prevElementWithCanvas.theme !== appState.theme ||
++    prevElementWithCanvas.accessiblePalette !==
++      !!renderConfig.accessiblePalette ||
+     prevElementWithCanvas.deviceScale !== renderConfig.scale ||
+     prevElementWithCanvas.environment !== renderEnvironment ||
+     prevElementWithCanvas.imageCrop !== imageCrop ||
+diff --git a/packages/element/src/shape.ts b/packages/element/src/shape.ts
+index b85a63d7..adce3b43 100644
+--- a/packages/element/src/shape.ts
++++ b/packages/element/src/shape.ts
+@@ -26,6 +26,7 @@ import {
+   COLOR_PALETTE,
+   LINE_POLYGON_POINT_MERGE_DISTANCE,
+   applyDarkModeFilter,
++  applyAccessiblePaletteFilter,
+   DEFAULT_STROKE_STREAMLINE,
+ } from "@excalidraw/common";
+ 
+@@ -88,7 +89,11 @@ export class ShapeCache {
+   private static rg = new RoughGenerator();
+   private static cache = new WeakMap<
+     ExcalidrawElement,
+-    { shape: ElementShape; theme: AppState["theme"] }
++    {
++      shape: ElementShape;
++      theme: AppState["theme"];
++      accessiblePalette: boolean;
++    }
+   >();
+ 
+   /**
+@@ -98,9 +103,15 @@ export class ShapeCache {
+   public static get = <T extends ExcalidrawElement>(
+     element: T,
+     theme: AppState["theme"] | null,
++    accessiblePalette = false,
+   ) => {
+     const cached = ShapeCache.cache.get(element);
+-    if (cached && (theme === null || cached.theme === theme)) {
++    if (
++      cached &&
++      (theme === null ||
++        (cached.theme === theme &&
++          cached.accessiblePalette === accessiblePalette))
++    ) {
+       return cached.shape as T["type"] extends keyof ElementShapes
+         ? ElementShapes[T["type"]] | undefined
+         : ElementShape | undefined;
+@@ -130,12 +141,17 @@ export class ShapeCache {
+       canvasBackgroundColor: AppState["viewBackgroundColor"];
+       embedsValidationStatus: EmbedsValidationStatus;
+       theme: AppState["theme"];
++      accessiblePalette?: boolean;
+     } | null,
+   ) => {
+     // when exporting, always regenerated to guarantee the latest shape
+     const cachedShape = renderConfig?.isExporting
+       ? undefined
+-      : ShapeCache.get(element, renderConfig ? renderConfig.theme : null);
++      : ShapeCache.get(
++          element,
++          renderConfig ? renderConfig.theme : null,
++          !!renderConfig?.accessiblePalette,
++        );
+ 
+     // `null` indicates no rc shape applicable for this element type,
+     // but it's considered a valid cache value (= do not regenerate)
+@@ -162,6 +178,7 @@ export class ShapeCache {
+       ShapeCache.cache.set(element, {
+         shape,
+         theme: renderConfig?.theme || THEME.LIGHT,
++        accessiblePalette: !!renderConfig?.accessiblePalette,
+       });
+     }
+ 
+@@ -834,14 +851,30 @@ const _generateElementShape = (
+     canvasBackgroundColor,
+     embedsValidationStatus,
+     theme,
++    accessiblePalette,
+   }: {
+     isExporting: boolean;
+     canvasBackgroundColor: string;
+     embedsValidationStatus: EmbedsValidationStatus | null;
+     theme?: AppState["theme"];
++    accessiblePalette?: boolean;
+   },
+ ): ElementShape => {
+   const isDarkMode = theme === THEME.DARK;
++  if (accessiblePalette && !isExporting) {
++    // display-only: the shape is drawn from a copy with filtered colors, the
++    // stored element (and the cache key) stay untouched
++    const strokeColor = applyAccessiblePaletteFilter(element.strokeColor);
++    const backgroundColor = applyAccessiblePaletteFilter(
++      element.backgroundColor,
++    );
++    if (
++      strokeColor !== element.strokeColor ||
++      backgroundColor !== element.backgroundColor
++    ) {
++      element = { ...element, strokeColor, backgroundColor };
++    }
++  }
+   switch (element.type) {
+     case "rectangle":
+     case "iframe":
+diff --git a/packages/excalidraw/actions/actionToggleAccessiblePalette.tsx b/packages/excalidraw/actions/actionToggleAccessiblePalette.tsx
+new file mode 100644
+index 00000000..d705796b
+--- /dev/null
++++ b/packages/excalidraw/actions/actionToggleAccessiblePalette.tsx
+@@ -0,0 +1,35 @@
++import { CODES, KEYS } from "@excalidraw/common";
++import { CaptureUpdateAction } from "@excalidraw/element";
++
++import { eyeIcon } from "../components/icons";
++
++import { register } from "./register";
++
++/** swaps the stroke top picks for the colorblind-safe ones
++ * (`ACCESSIBLE_ELEMENT_STROKE_PICKS`). Does not recolor existing elements. */
++export const actionToggleAccessiblePalette = register({
++  name: "accessiblePalette",
++  label: "labels.accessiblePalette",
++  icon: eyeIcon,
++  keywords: ["colorblind", "color blind", "accessible", "contrast", "palette"],
++  viewMode: false,
++  trackEvent: {
++    category: "canvas",
++    predicate: (appState) => !appState.accessiblePaletteEnabled,
++  },
++  perform(elements, appState) {
++    return {
++      appState: {
++        ...appState,
++        accessiblePaletteEnabled: !this.checked!(appState),
++      },
++      captureUpdate: CaptureUpdateAction.NEVER,
++    };
++  },
++  keyTest: (event) =>
++    !event[KEYS.CTRL_OR_CMD] &&
++    event.altKey &&
++    !event.shiftKey &&
++    event.code === CODES.C,
++  checked: (appState) => appState.accessiblePaletteEnabled,
++});
+diff --git a/packages/excalidraw/actions/index.ts b/packages/excalidraw/actions/index.ts
+index c41541a1..60a11549 100644
+--- a/packages/excalidraw/actions/index.ts
++++ b/packages/excalidraw/actions/index.ts
+@@ -83,6 +83,7 @@ export { actionToggleObjectsSnapMode } from "./actionToggleObjectsSnapMode";
+ export { actionToggleArrowBinding } from "./actionToggleArrowBinding";
+ export { actionToggleMidpointSnapping } from "./actionToggleMidpointSnapping";
+ export { actionToggleShowHints } from "./actionToggleShowHints";
++export { actionToggleAccessiblePalette } from "./actionToggleAccessiblePalette";
+ 
+ export { actionToggleStats } from "./actionToggleStats";
+ export { actionToggleMinimap } from "./actionToggleMinimap";
+diff --git a/packages/excalidraw/actions/shortcuts.ts b/packages/excalidraw/actions/shortcuts.ts
+index 9809e5c5..8a994457 100644
+--- a/packages/excalidraw/actions/shortcuts.ts
++++ b/packages/excalidraw/actions/shortcuts.ts
+@@ -11,6 +11,7 @@ export type ShortcutName =
+   | SubtypeOf<
+       ActionName,
+       | "toggleTheme"
++      | "accessiblePalette"
+       | "loadScene"
+       | "clearCanvas"
+       | "cut"
+@@ -59,6 +60,7 @@ export type ShortcutName =
+ 
+ const shortcutMap: Record<ShortcutName, string[]> = {
+   toggleTheme: [getShortcutKey("Shift+Alt+D")],
++  accessiblePalette: [getShortcutKey("Alt+C")],
+   saveScene: [getShortcutKey("CtrlOrCmd+S")],
+   loadScene: [getShortcutKey("CtrlOrCmd+O")],
+   clearCanvas: [getShortcutKey("CtrlOrCmd+Delete")],
+diff --git a/packages/excalidraw/actions/types.ts b/packages/excalidraw/actions/types.ts
+index f918f303..25b01b91 100644
+--- a/packages/excalidraw/actions/types.ts
++++ b/packages/excalidraw/actions/types.ts
+@@ -62,6 +62,7 @@ export type ActionName =
+   | "arrowBinding"
+   | "midpointSnapping"
+   | "showHints"
++  | "accessiblePalette"
+   | "stats"
+   | "minimap"
+   | "changeStrokeColor"
+diff --git a/packages/excalidraw/appState.ts b/packages/excalidraw/appState.ts
+index 7ded8d47..709d9226 100644
+--- a/packages/excalidraw/appState.ts
++++ b/packages/excalidraw/appState.ts
+@@ -84,6 +84,7 @@ export const getDefaultAppState = (): Omit<
+     bindingPreference: "enabled",
+     isMidpointSnappingEnabled: true,
+     showHints: true,
++    accessiblePaletteEnabled: false,
+     inputDevice: "auto",
+     defaultSidebarDockedPreference: false,
+     isLoading: false,
+@@ -234,6 +235,7 @@ const APP_STATE_STORAGE_CONF = (<
+   bindingPreference: { browser: true, export: false, server: false },
+   isMidpointSnappingEnabled: { browser: true, export: false, server: false },
+   showHints: { browser: true, export: false, server: false },
++  accessiblePaletteEnabled: { browser: true, export: false, server: false },
+   inputDevice: { browser: true, export: false, server: false },
+   defaultSidebarDockedPreference: {
+     browser: true,
+diff --git a/packages/excalidraw/types.ts b/packages/excalidraw/types.ts
+index 2bda19f3..d7d6877e 100644
+--- a/packages/excalidraw/types.ts
++++ b/packages/excalidraw/types.ts
+@@ -373,6 +373,9 @@ export interface AppState {
+   isMidpointSnappingEnabled: boolean;
+   /** user preference whether to show contextual hints above the toolbar */
+   showHints: boolean;
++  /** user preference whether the stroke color top picks use the
++   * colorblind-safe palette (`ACCESSIBLE_ELEMENT_STROKE_PICKS`) */
++  accessiblePaletteEnabled: boolean;
+   /**
+    * user preference for what the wheel does: with a `trackpad` a plain wheel
+    * pans; with a `mouse` a plain wheel zooms. Ctrl/cmd+wheel (how a pinch is

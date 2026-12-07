@@ -1,0 +1,104 @@
+﻿commit 3484241287b31ef49cdcd9494849cd636533a0a7
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 22:00:44 2026 -0300
+
+    feat(excalidraw): expand deuteranopia filter to fills, images, custom colors and add Alt+C shortcut
+
+ packages/common/src/colors.test.ts                 |  58 ++++++++-
+ packages/common/src/colors.ts                      | 134 ++++++++++++++++++---
+ packages/element/src/renderElement.ts              | 104 ++++++++++------
+ .../actions/actionToggleAccessiblePalette.tsx      |   6 +
+ packages/excalidraw/actions/shortcuts.ts           |   2 +
+ .../components/main-menu/DefaultItems.tsx          |   1 +
+ 6 files changed, 247 insertions(+), 58 deletions(-)
+
+commit 412f3b0446d0f02379fddc73d58ef62fdc358210
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 20:38:49 2026 -0300
+
+    paleta para daltonismo vira filtro de visualização
+
+ packages/common/src/colors.ts                      | 46 ++++++++++++++++++++++
+ packages/element/src/renderElement.ts              | 21 ++++++----
+ packages/element/src/shape.ts                      | 39 ++++++++++++++++--
+ packages/excalidraw/components/App.tsx             |  4 ++
+ .../components/ColorPicker/ColorPicker.tsx         | 14 ++++++-
+ .../components/ColorPicker/CustomColorList.tsx     |  9 ++++-
+ .../excalidraw/components/ColorPicker/Picker.tsx   |  5 +++
+ .../components/ColorPicker/PickerColorList.tsx     |  9 ++++-
+ .../components/ColorPicker/ShadeList.tsx           | 12 +++---
+ .../excalidraw/components/ColorPicker/TopPicks.tsx |  9 ++++-
+ packages/excalidraw/scene/types.ts                 |  3 ++
+ packages/excalidraw/wysiwyg/textWysiwyg.tsx        | 10 ++---
+ 12 files changed, 152 insertions(+), 29 deletions(-)
+
+commit 5aa440224a87c48e3ac5334242792724b4fa321a
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 20:38:48 2026 -0300
+
+    testes do filtro de paleta acessível
+
+ packages/common/src/colors.test.ts             | 68 ++++++++++++++++++++++++++
+ packages/element/tests/shape.test.ts           | 56 +++++++++++++++++++++
+ packages/excalidraw/actions/colorTargets.ts    | 11 +----
+ packages/excalidraw/tests/colorTargets.test.ts | 33 ++-----------
+ 4 files changed, 131 insertions(+), 37 deletions(-)
+
+commit 8c5d2fad192793e3bc9e9b0f6332471413756a0c
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 20:20:36 2026 -0300
+
+    feat(excalidraw): add colorblind-safe palette preference toggle
+    
+    Preferences > "Colorblind-safe palette" (also in the command palette) swaps the regular stroke top picks for ACCESSIBLE_ELEMENT_STROKE_PICKS. Off by default, persisted in the browser only (not exported). Background and sticky note picks are unchanged, and existing elements keep their colors.
+    
+    Snapshots that serialize the whole appState gain the new key (133 additions, no removals).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ .../actions/actionToggleAccessiblePalette.tsx      | 29 ++++++++++
+ packages/excalidraw/actions/colorTargets.ts        | 11 +++-
+ packages/excalidraw/actions/index.ts               |  1 +
+ packages/excalidraw/actions/types.ts               |  1 +
+ packages/excalidraw/appState.ts                    |  2 +
+ .../components/CommandPalette/CommandPalette.tsx   |  1 +
+ .../components/main-menu/DefaultItems.tsx          | 20 +++++++
+ packages/excalidraw/locales/en.json                |  1 +
+ packages/excalidraw/locales/pt-BR.json             |  3 +-
+ .../tests/__snapshots__/contextmenu.test.tsx.snap  | 17 ++++++
+ .../tests/__snapshots__/history.test.tsx.snap      | 64 ++++++++++++++++++++++
+ .../__snapshots__/regressionTests.test.tsx.snap    | 52 ++++++++++++++++++
+ packages/excalidraw/tests/colorTargets.test.ts     | 50 +++++++++++++++++
+ packages/excalidraw/types.ts                       |  3 +
+ 14 files changed, 252 insertions(+), 3 deletions(-)
+
+commit bbd58a7903e7b9d5c7724e9df62efd2fda0f2df0
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 19:29:52 2026 -0300
+
+    feat(common): add WCAG contrast helpers and colorblind-safe palette
+    
+    - getContrastRatio / meetsContrast reuse tinycolor.readability (WCAG 2.x relative luminance); throw on invalid or non-opaque colors
+    - WCAG_MIN_CONTRAST_GRAPHICS (3, SC 1.4.11) and WCAG_MIN_CONTRAST_TEXT (4.5, SC 1.4.3)
+    - ACCESSIBLE_COLOR_PALETTE (Okabe & Ito, darkened where below 3:1 on white) and ACCESSIBLE_ELEMENT_STROKE_PICKS, exported separately
+    
+    COLOR_PALETTE, its snapshot and the color picker are unchanged.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ .../common/src/__snapshots__/colors.test.ts.snap   | 13 ++++
+ packages/common/src/colors.ts                      | 83 ++++++++++++++++++++++
+ 2 files changed, 96 insertions(+)
+
+commit b7b9d1febd908192dac9003c7abc9722960a64a9
+Author: gabrielcmfontes <duchetcampos@gmail.com>
+Date:   Tue Nov 17 19:24:47 2026 -0300
+
+    test(common): add WCAG contrast and accessible palette tests
+    
+    Tests come first: getContrastRatio, meetsContrast and ACCESSIBLE_COLOR_PALETTE do not exist yet, so this suite fails.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ packages/common/src/colors.test.ts | 119 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 119 insertions(+)

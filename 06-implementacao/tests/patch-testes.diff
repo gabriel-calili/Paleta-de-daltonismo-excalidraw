@@ -1,0 +1,363 @@
+﻿diff --git a/packages/common/src/colors.test.ts b/packages/common/src/colors.test.ts
+index d4d9add9..6b372870 100644
+--- a/packages/common/src/colors.test.ts
++++ b/packages/common/src/colors.test.ts
+@@ -1,8 +1,21 @@
+ import {
++  ACCESSIBLE_COLOR_PALETTE,
++  ACCESSIBLE_COLOR_MAP,
++  ACCESSIBLE_ELEMENT_STROKE_PICKS,
++  applyAccessiblePaletteFilter,
++  applyColorFilters,
+   applyDarkModeFilter,
+   COLOR_PALETTE,
++  COLOR_TOP_PICKS_SLOTS,
++  daltonizeDeuteranopiaImageData,
++  daltonizeDeuteranopiaRgb,
++  DEFAULT_ELEMENT_STROKE_PICKS,
++  getContrastRatio,
++  meetsContrast,
+   removeDarkModeFilter,
+   rgbToHex,
++  WCAG_MIN_CONTRAST_GRAPHICS,
++  WCAG_MIN_CONTRAST_TEXT,
+ } from "@excalidraw/common";
+ 
+ describe("COLOR_PALETTE", () => {
+@@ -303,3 +316,223 @@ describe("rgbToHex", () => {
+     });
+   });
+ });
++
++describe("getContrastRatio", () => {
++  it("returns 21 for black on white (WCAG maximum)", () => {
++    expect(getContrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
++  });
++
++  it("returns 1 for the same color (WCAG minimum)", () => {
++    expect(getContrastRatio("#e03131", "#e03131")).toBeCloseTo(1, 5);
++  });
++
++  it("is symmetric", () => {
++    expect(getContrastRatio("#1971c2", "#ffffff")).toBeCloseTo(
++      getContrastRatio("#ffffff", "#1971c2"),
++      10,
++    );
++  });
++
++  it("matches known values", () => {
++    // default red x default green stroke picks
++    expect(getContrastRatio("#e03131", "#2f9e44")).toBeCloseTo(1.31, 2);
++    expect(getContrastRatio("#1971c2", "#ffffff")).toBeCloseTo(5.02, 2);
++  });
++
++  it("accepts any format tinycolor understands", () => {
++    expect(getContrastRatio("black", "#fff")).toBeCloseTo(21, 5);
++    expect(getContrastRatio("rgb(0, 0, 0)", "white")).toBeCloseTo(21, 5);
++  });
++
++  it("throws for invalid colors", () => {
++    expect(() => getContrastRatio("not-a-color", "#ffffff")).toThrow();
++    expect(() => getContrastRatio("#ffffff", "")).toThrow();
++  });
++
++  it("throws for colors that are not fully opaque", () => {
++    expect(() => getContrastRatio("transparent", "#ffffff")).toThrow();
++    expect(() => getContrastRatio("#00000080", "#ffffff")).toThrow();
++  });
++});
++
++describe("meetsContrast", () => {
++  it("uses the WCAG 1.4.11 graphics threshold (3:1) by default", () => {
++    expect(WCAG_MIN_CONTRAST_GRAPHICS).toBe(3);
++    // #2f9e44 on white = 3.45
++    expect(meetsContrast("#2f9e44", "#ffffff")).toBe(true);
++    // #f08c00 on white = 2.48
++    expect(meetsContrast("#f08c00", "#ffffff")).toBe(false);
++  });
++
++  it("accepts a custom threshold", () => {
++    expect(WCAG_MIN_CONTRAST_TEXT).toBe(4.5);
++    // #2f9e44 on white = 3.45
++    expect(meetsContrast("#2f9e44", "#ffffff", WCAG_MIN_CONTRAST_TEXT)).toBe(
++      false,
++    );
++  });
++
++  it("passes when the ratio is exactly the threshold", () => {
++    expect(meetsContrast("#000000", "#ffffff", 21)).toBe(true);
++  });
++});
++
++describe("DEFAULT_ELEMENT_STROKE_PICKS contrast baseline", () => {
++  // documents the problem the accessible palette addresses
++  it("yellow pick is below 3:1 on the default white canvas", () => {
++    const yellow = DEFAULT_ELEMENT_STROKE_PICKS[4];
++    expect(yellow).toBe(COLOR_PALETTE.yellow[4]);
++    expect(getContrastRatio(yellow, COLOR_PALETTE.white)).toBeCloseTo(2.48, 2);
++  });
++
++  it("red and green picks are 1.31:1 apart", () => {
++    const [, red, green] = DEFAULT_ELEMENT_STROKE_PICKS;
++    expect(getContrastRatio(red, green)).toBeCloseTo(1.31, 2);
++  });
++});
++
++describe("ACCESSIBLE_COLOR_PALETTE", () => {
++  it("doesn't regress", () => {
++    expect(ACCESSIBLE_COLOR_PALETTE).toMatchSnapshot();
++  });
++
++  it.each(Object.entries(ACCESSIBLE_COLOR_PALETTE))(
++    "%s (%s) meets 3:1 on the default white canvas",
++    (_name, color) => {
++      expect(meetsContrast(color, COLOR_PALETTE.white)).toBe(true);
++    },
++  );
++
++  it("has no duplicate colors", () => {
++    const colors = Object.values(ACCESSIBLE_COLOR_PALETTE);
++    expect(new Set(colors).size).toBe(colors.length);
++  });
++});
++
++describe("ACCESSIBLE_ELEMENT_STROKE_PICKS", () => {
++  it("fills every top-picks slot", () => {
++    expect(ACCESSIBLE_ELEMENT_STROKE_PICKS).toHaveLength(COLOR_TOP_PICKS_SLOTS);
++  });
++
++  it("only uses colors from the accessible palette", () => {
++    const palette: readonly string[] = Object.values(ACCESSIBLE_COLOR_PALETTE);
++    for (const color of ACCESSIBLE_ELEMENT_STROKE_PICKS) {
++      expect(palette).toContain(color);
++    }
++  });
++
++  it("every pick meets 3:1 on the default white canvas", () => {
++    for (const color of ACCESSIBLE_ELEMENT_STROKE_PICKS) {
++      expect(meetsContrast(color, COLOR_PALETTE.white)).toBe(true);
++    }
++  });
++});
++
++describe("applyAccessiblePaletteFilter", () => {
++  it("maps each default stroke pick to the accessible pick in the same slot", () => {
++    DEFAULT_ELEMENT_STROKE_PICKS.forEach((color, i) => {
++      expect(applyAccessiblePaletteFilter(color)).toBe(
++        ACCESSIBLE_ELEMENT_STROKE_PICKS[i],
++      );
++    });
++  });
++
++  it("maps red to vermillion and green to bluish green", () => {
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.red[4])).toBe("#d55e00");
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.green[4])).toBe(
++      "#009e73",
++    );
++  });
++
++  it("is case-insensitive", () => {
++    expect(applyAccessiblePaletteFilter("#E03131")).toBe("#d55e00");
++  });
++
++  it("keeps the alpha channel of a mapped color", () => {
++    expect(applyAccessiblePaletteFilter("#e0313180")).toBe("#d55e0080");
++  });
++
++  it("maps background fills and sticky note colors from the palette", () => {
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.red[1])).not.toBe(
++      COLOR_PALETTE.red[1],
++    );
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.green[1])).not.toBe(
++      COLOR_PALETTE.green[1],
++    );
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.yellow[1])).not.toBe(
++      COLOR_PALETTE.yellow[1],
++    );
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.blue[1])).not.toBe(
++      COLOR_PALETTE.blue[1],
++    );
++  });
++
++  it("daltonizes custom colors outside the map while keeping alpha", () => {
++    const [dr, dg, db] = daltonizeDeuteranopiaRgb(0x12, 0x34, 0x56);
++    expect(applyAccessiblePaletteFilter("#123456")).toBe(rgbToHex(dr, dg, db));
++    expect(applyAccessiblePaletteFilter("#ff000080")).toMatch(
++      /^#[0-9a-f]{6}80$/,
++    );
++  });
++
++  it("leaves transparent and achromatic colors unchanged", () => {
++    expect(applyAccessiblePaletteFilter("transparent")).toBe("transparent");
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.white)).toBe(
++      COLOR_PALETTE.white,
++    );
++    expect(applyAccessiblePaletteFilter("#808080")).toBe("#808080");
++  });
++
++  it("does nothing when disabled", () => {
++    expect(applyAccessiblePaletteFilter(COLOR_PALETTE.red[4], false)).toBe(
++      COLOR_PALETTE.red[4],
++    );
++  });
++
++  it("every mapped stroke pick meets 3:1 on the default white canvas", () => {
++    for (const color of ACCESSIBLE_ELEMENT_STROKE_PICKS) {
++      expect(meetsContrast(color, COLOR_PALETTE.white)).toBe(true);
++    }
++  });
++});
++
++describe("applyColorFilters", () => {
++  it("is the identity with both filters off", () => {
++    expect(
++      applyColorFilters("#e03131", {
++        isDarkMode: false,
++        accessiblePalette: false,
++      }),
++    ).toBe("#e03131");
++  });
++
++  it("applies the accessible palette before the dark mode filter", () => {
++    expect(
++      applyColorFilters("#e03131", {
++        isDarkMode: true,
++        accessiblePalette: true,
++      }),
++    ).toBe(applyDarkModeFilter("#d55e00"));
++  });
++});
++
++describe("daltonizeDeuteranopiaRgb / daltonizeDeuteranopiaImageData", () => {
++  it("preserves achromatic colors (black, gray, white)", () => {
++    expect(daltonizeDeuteranopiaRgb(0, 0, 0)).toEqual([0, 0, 0]);
++    expect(daltonizeDeuteranopiaRgb(128, 128, 128)).toEqual([128, 128, 128]);
++    expect(daltonizeDeuteranopiaRgb(255, 255, 255)).toEqual([255, 255, 255]);
++  });
++
++  it("separates green and red along the blue channel while preserving alpha", () => {
++    const [, , greenBlue] = daltonizeDeuteranopiaRgb(95, 150, 130);
++    const [, , redBlue] = daltonizeDeuteranopiaRgb(165, 140, 140);
++    expect(greenBlue).toBeGreaterThan(130);
++    expect(redBlue).toBeLessThan(140);
++    expect(greenBlue - redBlue).toBeGreaterThan(50);
++
++    const data = new Uint8ClampedArray([95, 150, 130, 200]);
++    daltonizeDeuteranopiaImageData(data);
++    expect(data[2]).toBe(greenBlue);
++    expect(data[3]).toBe(200);
++  });
++});
+diff --git a/packages/element/tests/shape.test.ts b/packages/element/tests/shape.test.ts
+index 372830c7..5cf5446c 100644
+--- a/packages/element/tests/shape.test.ts
++++ b/packages/element/tests/shape.test.ts
+@@ -11,6 +11,8 @@ import {
+ 
+ import type { Op } from "roughjs/bin/core";
+ 
++import type { ExcalidrawRectangleElement } from "../src/types";
++
+ describe("arrowhead shapes", () => {
+   it.each(["triangle", "diamond_outline", "circle"] as const)(
+     "fills %s arrowheads along their outline",
+@@ -78,3 +80,57 @@ describe("elbow arrow shapes", () => {
+     ).toBe(3);
+   });
+ });
++
++describe("accessible palette display filter", () => {
++  const renderConfig = (accessiblePalette: boolean) => ({
++    isExporting: false,
++    canvasBackgroundColor: "#ffffff",
++    embedsValidationStatus: new Map(),
++    theme: "light" as const,
++    accessiblePalette,
++  });
++  const strokeOf = (shape: unknown) =>
++    (shape as { options: { stroke: string; fill?: string } }).options;
++
++  it("draws mapped colors without changing the stored element", () => {
++    const rect = API.createElement({
++      type: "rectangle",
++      strokeColor: "#e03131",
++      backgroundColor: "#2f9e44",
++    }) as ExcalidrawRectangleElement;
++
++    const shape = ShapeCache.generateElementShape(rect, renderConfig(true));
++
++    expect(strokeOf(shape).stroke).toBe("#d55e00");
++    expect(strokeOf(shape).fill).toBe("#009e73");
++    expect(rect.strokeColor).toBe("#e03131");
++    expect(rect.backgroundColor).toBe("#2f9e44");
++  });
++
++  it("goes back to the stored colors when turned off (cache is not reused)", () => {
++    const rect = API.createElement({
++      type: "rectangle",
++      strokeColor: "#e03131",
++    }) as ExcalidrawRectangleElement;
++
++    const on = ShapeCache.generateElementShape(rect, renderConfig(true));
++    const off = ShapeCache.generateElementShape(rect, renderConfig(false));
++
++    expect(strokeOf(on).stroke).toBe("#d55e00");
++    expect(strokeOf(off).stroke).toBe("#e03131");
++  });
++
++  it("is never applied when exporting", () => {
++    const rect = API.createElement({
++      type: "rectangle",
++      strokeColor: "#e03131",
++    }) as ExcalidrawRectangleElement;
++
++    const shape = ShapeCache.generateElementShape(rect, {
++      ...renderConfig(true),
++      isExporting: true,
++    });
++
++    expect(strokeOf(shape).stroke).toBe("#e03131");
++  });
++});
+diff --git a/packages/excalidraw/tests/colorTargets.test.ts b/packages/excalidraw/tests/colorTargets.test.ts
+index 750c8714..6ededd3d 100644
+--- a/packages/excalidraw/tests/colorTargets.test.ts
++++ b/packages/excalidraw/tests/colorTargets.test.ts
+@@ -5,6 +5,7 @@ import {
+   STICKY_NOTE_BACKGROUND_PICKS,
+ } from "@excalidraw/common";
+ 
++import { actionToggleAccessiblePalette } from "../actions";
+ import {
+   getColorTargetAppStateUpdates,
+   resolveColorTarget,
+@@ -128,3 +129,29 @@ describe("resolveColorTarget", () => {
+     ).toEqual({ currentItemBackgroundColor: COLOR_PALETTE.transparent });
+   });
+ });
++
++describe("accessible palette preference", () => {
++  it("is off by default", () => {
++    expect(getDefaultAppState().accessiblePaletteEnabled).toBe(false);
++  });
++
++  it("does not change the top picks (it is a display filter)", () => {
++    const rectangle = API.createElement({ type: "rectangle", id: "rectangle" });
++    expect(
++      resolveColorTarget(
++        appState({ accessiblePaletteEnabled: true }),
++        [rectangle],
++        "strokeColor",
++      ).topPicks,
++    ).toBe(DEFAULT_ELEMENT_STROKE_PICKS);
++  });
++
++  it("is toggled by actionToggleAccessiblePalette", () => {
++    const perform = (state: AppState) =>
++      actionToggleAccessiblePalette.perform([], state);
++    const on = perform(appState());
++    expect(on && on.appState?.accessiblePaletteEnabled).toBe(true);
++    const off = perform(appState({ accessiblePaletteEnabled: true }));
++    expect(off && off.appState?.accessiblePaletteEnabled).toBe(false);
++  });
++});
