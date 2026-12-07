@@ -12,8 +12,6 @@
 | 1 | Investigar a implementação prévia da paleta acessível no fork e verificar se o filtro funcionava | 3, 6, 7 |
 | 2 | Expandir o filtro de deuteranopia para preenchimentos, notas adesivas, cores customizadas e imagens | 6, 7 |
 | 3 | Definir atalho de teclado compatível sem conflito com o navegador Brave (`Alt + C`) | 7 |
-| 4 | Analisar o documento do trabalho (CSI412), modelar os 5 diagramas UML em Mermaid e organizar as pastas seguindo o padrão de referência | 5, 10 |
-| 5 | Apoiar a instalação e teste do `@mermaid-js/mermaid-cli` (`mmdc`) e automação de script de verificação | 5, 7 |
 
 ## 3. Principais prompts
 
